@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as ReportsRouteImport } from './routes/reports'
+import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as ProjectUpdateRouteImport } from './routes/project-update'
 import { Route as LoginRouteImport } from './routes/login'
@@ -17,10 +18,28 @@ import { Route as ComplianceRouteImport } from './routes/compliance'
 import { Route as AnalyticsRouteImport } from './routes/analytics'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiAuthVerifyMobileRouteImport } from './routes/api.auth.verify-mobile'
+import { Route as ApiAuthVerifyEmailRouteImport } from './routes/api.auth.verify-email'
+import { Route as ApiAuthSessionsRouteImport } from './routes/api.auth.sessions'
+import { Route as ApiAuthResetPasswordRouteImport } from './routes/api.auth.reset-password'
+import { Route as ApiAuthResendRouteImport } from './routes/api.auth.resend'
+import { Route as ApiAuthRegisterRouteImport } from './routes/api.auth.register'
+import { Route as ApiAuthRefreshRouteImport } from './routes/api.auth.refresh'
+import { Route as ApiAuthProfileRouteImport } from './routes/api.auth.profile'
+import { Route as ApiAuthLogoutRouteImport } from './routes/api.auth.logout'
+import { Route as ApiAuthLoginMfaRouteImport } from './routes/api.auth.login-mfa'
+import { Route as ApiAuthLoginRouteImport } from './routes/api.auth.login'
+import { Route as ApiAuthForgotPasswordRouteImport } from './routes/api.auth.forgot-password'
+import { Route as ApiAuthActivateRouteImport } from './routes/api.auth.activate'
 
 const ReportsRoute = ReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterRoute = RegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProjectsRoute = ProjectsRouteImport.update({
@@ -58,6 +77,71 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAuthVerifyMobileRoute = ApiAuthVerifyMobileRouteImport.update({
+  id: '/api/auth/verify-mobile',
+  path: '/api/auth/verify-mobile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthVerifyEmailRoute = ApiAuthVerifyEmailRouteImport.update({
+  id: '/api/auth/verify-email',
+  path: '/api/auth/verify-email',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthSessionsRoute = ApiAuthSessionsRouteImport.update({
+  id: '/api/auth/sessions',
+  path: '/api/auth/sessions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthResetPasswordRoute = ApiAuthResetPasswordRouteImport.update({
+  id: '/api/auth/reset-password',
+  path: '/api/auth/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthResendRoute = ApiAuthResendRouteImport.update({
+  id: '/api/auth/resend',
+  path: '/api/auth/resend',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthRegisterRoute = ApiAuthRegisterRouteImport.update({
+  id: '/api/auth/register',
+  path: '/api/auth/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthRefreshRoute = ApiAuthRefreshRouteImport.update({
+  id: '/api/auth/refresh',
+  path: '/api/auth/refresh',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthProfileRoute = ApiAuthProfileRouteImport.update({
+  id: '/api/auth/profile',
+  path: '/api/auth/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthLogoutRoute = ApiAuthLogoutRouteImport.update({
+  id: '/api/auth/logout',
+  path: '/api/auth/logout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthLoginMfaRoute = ApiAuthLoginMfaRouteImport.update({
+  id: '/api/auth/login-mfa',
+  path: '/api/auth/login-mfa',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthLoginRoute = ApiAuthLoginRouteImport.update({
+  id: '/api/auth/login',
+  path: '/api/auth/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthForgotPasswordRoute = ApiAuthForgotPasswordRouteImport.update({
+  id: '/api/auth/forgot-password',
+  path: '/api/auth/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthActivateRoute = ApiAuthActivateRouteImport.update({
+  id: '/api/auth/activate',
+  path: '/api/auth/activate',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -67,7 +151,21 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/project-update': typeof ProjectUpdateRoute
   '/projects': typeof ProjectsRoute
+  '/register': typeof RegisterRoute
   '/reports': typeof ReportsRoute
+  '/api/auth/activate': typeof ApiAuthActivateRoute
+  '/api/auth/forgot-password': typeof ApiAuthForgotPasswordRoute
+  '/api/auth/login': typeof ApiAuthLoginRoute
+  '/api/auth/login-mfa': typeof ApiAuthLoginMfaRoute
+  '/api/auth/logout': typeof ApiAuthLogoutRoute
+  '/api/auth/profile': typeof ApiAuthProfileRoute
+  '/api/auth/refresh': typeof ApiAuthRefreshRoute
+  '/api/auth/register': typeof ApiAuthRegisterRoute
+  '/api/auth/resend': typeof ApiAuthResendRoute
+  '/api/auth/reset-password': typeof ApiAuthResetPasswordRoute
+  '/api/auth/sessions': typeof ApiAuthSessionsRoute
+  '/api/auth/verify-email': typeof ApiAuthVerifyEmailRoute
+  '/api/auth/verify-mobile': typeof ApiAuthVerifyMobileRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -77,7 +175,21 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/project-update': typeof ProjectUpdateRoute
   '/projects': typeof ProjectsRoute
+  '/register': typeof RegisterRoute
   '/reports': typeof ReportsRoute
+  '/api/auth/activate': typeof ApiAuthActivateRoute
+  '/api/auth/forgot-password': typeof ApiAuthForgotPasswordRoute
+  '/api/auth/login': typeof ApiAuthLoginRoute
+  '/api/auth/login-mfa': typeof ApiAuthLoginMfaRoute
+  '/api/auth/logout': typeof ApiAuthLogoutRoute
+  '/api/auth/profile': typeof ApiAuthProfileRoute
+  '/api/auth/refresh': typeof ApiAuthRefreshRoute
+  '/api/auth/register': typeof ApiAuthRegisterRoute
+  '/api/auth/resend': typeof ApiAuthResendRoute
+  '/api/auth/reset-password': typeof ApiAuthResetPasswordRoute
+  '/api/auth/sessions': typeof ApiAuthSessionsRoute
+  '/api/auth/verify-email': typeof ApiAuthVerifyEmailRoute
+  '/api/auth/verify-mobile': typeof ApiAuthVerifyMobileRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -88,7 +200,21 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/project-update': typeof ProjectUpdateRoute
   '/projects': typeof ProjectsRoute
+  '/register': typeof RegisterRoute
   '/reports': typeof ReportsRoute
+  '/api/auth/activate': typeof ApiAuthActivateRoute
+  '/api/auth/forgot-password': typeof ApiAuthForgotPasswordRoute
+  '/api/auth/login': typeof ApiAuthLoginRoute
+  '/api/auth/login-mfa': typeof ApiAuthLoginMfaRoute
+  '/api/auth/logout': typeof ApiAuthLogoutRoute
+  '/api/auth/profile': typeof ApiAuthProfileRoute
+  '/api/auth/refresh': typeof ApiAuthRefreshRoute
+  '/api/auth/register': typeof ApiAuthRegisterRoute
+  '/api/auth/resend': typeof ApiAuthResendRoute
+  '/api/auth/reset-password': typeof ApiAuthResetPasswordRoute
+  '/api/auth/sessions': typeof ApiAuthSessionsRoute
+  '/api/auth/verify-email': typeof ApiAuthVerifyEmailRoute
+  '/api/auth/verify-mobile': typeof ApiAuthVerifyMobileRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -100,7 +226,21 @@ export interface FileRouteTypes {
     | '/login'
     | '/project-update'
     | '/projects'
+    | '/register'
     | '/reports'
+    | '/api/auth/activate'
+    | '/api/auth/forgot-password'
+    | '/api/auth/login'
+    | '/api/auth/login-mfa'
+    | '/api/auth/logout'
+    | '/api/auth/profile'
+    | '/api/auth/refresh'
+    | '/api/auth/register'
+    | '/api/auth/resend'
+    | '/api/auth/reset-password'
+    | '/api/auth/sessions'
+    | '/api/auth/verify-email'
+    | '/api/auth/verify-mobile'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -110,7 +250,21 @@ export interface FileRouteTypes {
     | '/login'
     | '/project-update'
     | '/projects'
+    | '/register'
     | '/reports'
+    | '/api/auth/activate'
+    | '/api/auth/forgot-password'
+    | '/api/auth/login'
+    | '/api/auth/login-mfa'
+    | '/api/auth/logout'
+    | '/api/auth/profile'
+    | '/api/auth/refresh'
+    | '/api/auth/register'
+    | '/api/auth/resend'
+    | '/api/auth/reset-password'
+    | '/api/auth/sessions'
+    | '/api/auth/verify-email'
+    | '/api/auth/verify-mobile'
   id:
     | '__root__'
     | '/'
@@ -120,7 +274,21 @@ export interface FileRouteTypes {
     | '/login'
     | '/project-update'
     | '/projects'
+    | '/register'
     | '/reports'
+    | '/api/auth/activate'
+    | '/api/auth/forgot-password'
+    | '/api/auth/login'
+    | '/api/auth/login-mfa'
+    | '/api/auth/logout'
+    | '/api/auth/profile'
+    | '/api/auth/refresh'
+    | '/api/auth/register'
+    | '/api/auth/resend'
+    | '/api/auth/reset-password'
+    | '/api/auth/sessions'
+    | '/api/auth/verify-email'
+    | '/api/auth/verify-mobile'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -131,7 +299,21 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   ProjectUpdateRoute: typeof ProjectUpdateRoute
   ProjectsRoute: typeof ProjectsRoute
+  RegisterRoute: typeof RegisterRoute
   ReportsRoute: typeof ReportsRoute
+  ApiAuthActivateRoute: typeof ApiAuthActivateRoute
+  ApiAuthForgotPasswordRoute: typeof ApiAuthForgotPasswordRoute
+  ApiAuthLoginRoute: typeof ApiAuthLoginRoute
+  ApiAuthLoginMfaRoute: typeof ApiAuthLoginMfaRoute
+  ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
+  ApiAuthProfileRoute: typeof ApiAuthProfileRoute
+  ApiAuthRefreshRoute: typeof ApiAuthRefreshRoute
+  ApiAuthRegisterRoute: typeof ApiAuthRegisterRoute
+  ApiAuthResendRoute: typeof ApiAuthResendRoute
+  ApiAuthResetPasswordRoute: typeof ApiAuthResetPasswordRoute
+  ApiAuthSessionsRoute: typeof ApiAuthSessionsRoute
+  ApiAuthVerifyEmailRoute: typeof ApiAuthVerifyEmailRoute
+  ApiAuthVerifyMobileRoute: typeof ApiAuthVerifyMobileRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -141,6 +323,13 @@ declare module '@tanstack/react-router' {
       path: '/reports'
       fullPath: '/reports'
       preLoaderRoute: typeof ReportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register': {
+      id: '/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof RegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/projects': {
@@ -192,6 +381,97 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/auth/verify-mobile': {
+      id: '/api/auth/verify-mobile'
+      path: '/api/auth/verify-mobile'
+      fullPath: '/api/auth/verify-mobile'
+      preLoaderRoute: typeof ApiAuthVerifyMobileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/verify-email': {
+      id: '/api/auth/verify-email'
+      path: '/api/auth/verify-email'
+      fullPath: '/api/auth/verify-email'
+      preLoaderRoute: typeof ApiAuthVerifyEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/sessions': {
+      id: '/api/auth/sessions'
+      path: '/api/auth/sessions'
+      fullPath: '/api/auth/sessions'
+      preLoaderRoute: typeof ApiAuthSessionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/reset-password': {
+      id: '/api/auth/reset-password'
+      path: '/api/auth/reset-password'
+      fullPath: '/api/auth/reset-password'
+      preLoaderRoute: typeof ApiAuthResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/resend': {
+      id: '/api/auth/resend'
+      path: '/api/auth/resend'
+      fullPath: '/api/auth/resend'
+      preLoaderRoute: typeof ApiAuthResendRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/register': {
+      id: '/api/auth/register'
+      path: '/api/auth/register'
+      fullPath: '/api/auth/register'
+      preLoaderRoute: typeof ApiAuthRegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/refresh': {
+      id: '/api/auth/refresh'
+      path: '/api/auth/refresh'
+      fullPath: '/api/auth/refresh'
+      preLoaderRoute: typeof ApiAuthRefreshRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/profile': {
+      id: '/api/auth/profile'
+      path: '/api/auth/profile'
+      fullPath: '/api/auth/profile'
+      preLoaderRoute: typeof ApiAuthProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/logout': {
+      id: '/api/auth/logout'
+      path: '/api/auth/logout'
+      fullPath: '/api/auth/logout'
+      preLoaderRoute: typeof ApiAuthLogoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/login-mfa': {
+      id: '/api/auth/login-mfa'
+      path: '/api/auth/login-mfa'
+      fullPath: '/api/auth/login-mfa'
+      preLoaderRoute: typeof ApiAuthLoginMfaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/login': {
+      id: '/api/auth/login'
+      path: '/api/auth/login'
+      fullPath: '/api/auth/login'
+      preLoaderRoute: typeof ApiAuthLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/forgot-password': {
+      id: '/api/auth/forgot-password'
+      path: '/api/auth/forgot-password'
+      fullPath: '/api/auth/forgot-password'
+      preLoaderRoute: typeof ApiAuthForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/activate': {
+      id: '/api/auth/activate'
+      path: '/api/auth/activate'
+      fullPath: '/api/auth/activate'
+      preLoaderRoute: typeof ApiAuthActivateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -203,7 +483,21 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   ProjectUpdateRoute: ProjectUpdateRoute,
   ProjectsRoute: ProjectsRoute,
+  RegisterRoute: RegisterRoute,
   ReportsRoute: ReportsRoute,
+  ApiAuthActivateRoute: ApiAuthActivateRoute,
+  ApiAuthForgotPasswordRoute: ApiAuthForgotPasswordRoute,
+  ApiAuthLoginRoute: ApiAuthLoginRoute,
+  ApiAuthLoginMfaRoute: ApiAuthLoginMfaRoute,
+  ApiAuthLogoutRoute: ApiAuthLogoutRoute,
+  ApiAuthProfileRoute: ApiAuthProfileRoute,
+  ApiAuthRefreshRoute: ApiAuthRefreshRoute,
+  ApiAuthRegisterRoute: ApiAuthRegisterRoute,
+  ApiAuthResendRoute: ApiAuthResendRoute,
+  ApiAuthResetPasswordRoute: ApiAuthResetPasswordRoute,
+  ApiAuthSessionsRoute: ApiAuthSessionsRoute,
+  ApiAuthVerifyEmailRoute: ApiAuthVerifyEmailRoute,
+  ApiAuthVerifyMobileRoute: ApiAuthVerifyMobileRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

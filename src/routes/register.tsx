@@ -1,243 +1,207 @@
-import { createFileRoute, useNavigate, Link } from '@tanstack/react-router'
-import { useState } from 'react'
-import { Activity, Mail, User, MapPin, AlertCircle, CheckCircle, ArrowRight, KeyRound } from 'lucide-react'
-import { useAuth } from './__root'
-import { findUserByEmail, addUser, ILOCOS_NORTE_LGUS } from '@/lib/mockData'
-import type { UserRole } from '@/lib/types'
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { useEffect, useMemo, useState } from 'react'
+import { AlertCircle, ArrowRight, Check, CheckCircle2, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail, Pencil, Phone, ShieldCheck } from 'lucide-react'
+import { AuthBrandPanel } from '@/components/auth/AuthBrandPanel'
+import { OtpInput } from '@/components/auth/OtpInput'
+import { PasswordStrength, passwordRules } from '@/components/auth/PasswordStrength'
+import { authRequest } from '@/lib/auth-client'
 
-export const Route = createFileRoute('/register')({
-  component: RegisterPage,
-})
+export const Route = createFileRoute('/register')({ component: RegisterPage })
+
+type Step = 'details' | 'email' | 'mobile' | 'complete'
+type FormState = {
+  firstName: string; middleName: string; lastName: string; username: string; email: string; mobile: string
+  organization: string; position: string; password: string; confirmPassword: string; termsAccepted: boolean; privacyConsent: boolean
+}
+type Challenge = { challengeToken: string; expiresInSeconds: number; resendInSeconds: number; destination?: string }
+
+const initialForm: FormState = {
+  firstName: '', middleName: '', lastName: '', username: '', email: '', mobile: '+63', organization: '', position: '', password: '', confirmPassword: '', termsAccepted: false, privacyConsent: false,
+}
+const steps: Array<{ key: Step; label: string }> = [
+  { key: 'details', label: 'Account Details' }, { key: 'email', label: 'Email Verification' }, { key: 'mobile', label: 'Mobile Verification' }, { key: 'complete', label: 'Complete' },
+]
 
 function RegisterPage() {
-  const { user, login } = useAuth()
-  const navigate = useNavigate()
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
-  const [role, setRole] = useState<UserRole>('viewer')
-  const [lgu, setLgu] = useState('')
-  const [error, setError] = useState('')
-  const [success, setSuccess] = useState(false)
+  const [step, setStep] = useState<Step>('details')
+  const [form, setForm] = useState(initialForm)
+  const [challengeToken, setChallengeToken] = useState('')
+  const [activationToken, setActivationToken] = useState('')
+  const [destination, setDestination] = useState('')
+  const [otp, setOtp] = useState('')
+  const [seconds, setSeconds] = useState(0)
+  const [resendSeconds, setResendSeconds] = useState(0)
+  const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const activeIndex = steps.findIndex((item) => item.key === step)
+  const passwordValid = useMemo(() => passwordRules.every((rule) => rule.test(form.password)), [form.password])
 
-  if (user) {
-    navigate({ to: '/' })
-    return null
-  }
+  useEffect(() => {
+    if (seconds <= 0 && resendSeconds <= 0) return
+    const timer = window.setInterval(() => {
+      setSeconds((value) => Math.max(0, value - 1))
+      setResendSeconds((value) => Math.max(0, value - 1))
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [seconds, resendSeconds])
 
-  const handleRegister = (e: React.FormEvent) => {
-    e.preventDefault()
-    setError('')
-
-    if (!name.trim()) return setError('Please enter your full name.')
-    if (!email.trim()) return setError('Please enter your email address.')
-    if (!password.trim()) return setError('Please enter a password.')
-    if (password.length < 6) return setError('Password must be at least 6 characters.')
-    if (password !== confirmPassword) return setError('Passwords do not match.')
-    if (role === 'lgu_encoder' && !lgu) return setError('Please select your LGU assignment.')
-
-    const existing = findUserByEmail(email)
-    if (existing) return setError('An account with this email already exists.')
-
+  useEffect(() => {
+    const token = new URLSearchParams(window.location.search).get('email_token')
+    if (!token) return
     setLoading(true)
+    authRequest<Challenge>(`/api/auth/verify-email?token=${encodeURIComponent(token)}`)
+      .then((result) => applyChallenge(result, 'mobile', 'Email verified. A mobile verification code was sent.'))
+      .catch((requestError: Error) => setError(requestError.message))
+      .finally(() => setLoading(false))
+    window.history.replaceState({}, '', '/register')
+  }, [])
 
-    setTimeout(() => {
-      const newUser = {
-        id: `u${Date.now()}`,
-        email: email.trim(),
-        name: name.trim(),
-        role,
-        lgu: role === 'lgu_encoder' ? lgu : undefined,
-        active: true,
-        createdAt: new Date().toISOString().split('T')[0],
-      }
-
-      addUser(newUser)
-      login({ id: newUser.id, email: newUser.email, name: newUser.name, role: newUser.role, lgu: newUser.lgu })
-      setSuccess(true)
-
-      setTimeout(() => {
-        navigate({ to: '/' })
-      }, 1500)
-    }, 800)
+  const update = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+    setForm((current) => ({ ...current, [key]: value }))
+    setFieldErrors((current) => ({ ...current, [key]: '' }))
   }
 
-  const ROLES: { value: UserRole; label: string; description: string }[] = [
-    { value: 'viewer', label: 'Viewer', description: 'View projects and reports' },
-    { value: 'lgu_encoder', label: 'LGU Encoder', description: 'Encode project updates for your LGU' },
-    { value: 'dilg_monitor', label: 'DILG Monitor', description: 'Monitor all projects across LGUs' },
-  ]
+  const applyChallenge = (result: Challenge, nextStep: Step, notice: string) => {
+    setChallengeToken(result.challengeToken)
+    setDestination(result.destination || (nextStep === 'email' ? form.email : 'your registered mobile number'))
+    setSeconds(result.expiresInSeconds)
+    setResendSeconds(result.resendInSeconds)
+    setOtp('')
+    setStep(nextStep)
+    setMessage(notice)
+  }
+
+  const startRegistration = async (event: React.FormEvent) => {
+    event.preventDefault(); setError(''); setMessage(''); setFieldErrors({}); setLoading(true)
+    try {
+      const result = await authRequest<Challenge>('/api/auth/register', { method: 'POST', body: JSON.stringify(form) })
+      applyChallenge(result, 'email', 'A secure code and verification link were sent to your email.')
+    } catch (requestError) {
+      const typedError = requestError as Error & { fields?: Record<string, string> }
+      setError(typedError.message); setFieldErrors(typedError.fields || {})
+    } finally { setLoading(false) }
+  }
+
+  const verifyOtp = async (event: React.FormEvent) => {
+    event.preventDefault(); if (otp.length !== 6) return; setError(''); setMessage(''); setLoading(true)
+    try {
+      if (step === 'email') {
+        const result = await authRequest<Challenge>('/api/auth/verify-email', { method: 'POST', body: JSON.stringify({ challengeToken, code: otp }) })
+        applyChallenge(result, 'mobile', 'Email verified. A code was sent to your registered mobile number.')
+      } else {
+        const result = await authRequest<{ activationToken: string }>('/api/auth/verify-mobile', { method: 'POST', body: JSON.stringify({ challengeToken, code: otp }) })
+        setActivationToken(result.activationToken); setOtp(''); setStep('complete'); setMessage('Both contact methods are verified. Activate your account to finish.')
+      }
+    } catch (requestError) { setError(requestError instanceof Error ? requestError.message : 'Verification failed.') }
+    finally { setLoading(false) }
+  }
+
+  const resend = async () => {
+    setError(''); setLoading(true)
+    try {
+      const result = await authRequest<Challenge>('/api/auth/resend', { method: 'POST', body: JSON.stringify({ challengeToken }) })
+      applyChallenge(result, step, 'A new code was sent. Previous codes are no longer valid.')
+    } catch (requestError) { setError(requestError instanceof Error ? requestError.message : 'A new code could not be sent.') }
+    finally { setLoading(false) }
+  }
+
+  const activate = async (event: React.FormEvent) => {
+    event.preventDefault(); setError('')
+    if (!passwordValid) return setError('Enter a password that meets every security requirement.')
+    setLoading(true)
+    try {
+      await authRequest('/api/auth/activate', { method: 'POST', body: JSON.stringify({ activationToken, password: form.password }) })
+      setMessage('Account activated successfully. Redirecting to secure sign in.')
+      window.setTimeout(() => { window.location.href = '/login?activated=1' }, 900)
+    } catch (requestError) { setError(requestError instanceof Error ? requestError.message : 'Account activation failed.') }
+    finally { setLoading(false) }
+  }
+
+  const restart = () => {
+    setStep('details'); setChallengeToken(''); setOtp(''); setError(''); setMessage('Update your details and submit again to restart verification.')
+  }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-900 via-blue-800 to-blue-700 flex flex-col">
-      {/* Header banner */}
-      <div className="bg-blue-950/50 text-white text-center py-3 px-4 text-xs">
-        <p className="font-medium">Republic of the Philippines &nbsp;|&nbsp; Department of the Interior and Local Government &nbsp;|&nbsp; Region I – Ilocos Norte</p>
-      </div>
-
-      <div className="flex-1 flex items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md">
-          {/* Logo */}
-          <div className="text-center mb-8">
-            <div className="inline-flex items-center justify-center w-20 h-20 bg-white rounded-2xl shadow-xl mb-4">
-              <Activity className="w-10 h-10 text-blue-800" />
+    <main className="min-h-screen bg-[#edf1f4] lg:p-5">
+      <div className="mx-auto grid min-h-screen max-w-[1500px] overflow-hidden bg-white shadow-[0_24px_80px_rgba(15,36,50,0.16)] lg:min-h-[calc(100vh-2.5rem)] lg:grid-cols-[0.78fr_1.22fr] lg:rounded-[28px]">
+        <AuthBrandPanel />
+        <section className="px-5 py-7 sm:px-9 lg:px-14 lg:py-10">
+          <div className="mx-auto max-w-3xl">
+            <div className="mb-8 flex items-start justify-between gap-4">
+              <div><p className="text-xs font-semibold uppercase tracking-[0.2em] text-teal-800">Secure registration</p><h2 className="font-display mt-2 text-2xl font-bold text-slate-950 sm:text-3xl">Create your authorized user account</h2></div>
+              <Link to="/login" className="hidden text-sm font-semibold text-teal-800 hover:text-teal-950 sm:block">Sign in</Link>
             </div>
-            <h1 className="text-3xl font-bold text-white">SUKIMATAN AI</h1>
-            <p className="text-blue-200 text-sm mt-1 leading-relaxed px-4">
-              Smart Unified Knowledge-based Infrastructure<br />Monitoring and Tracking AI Network
-            </p>
-          </div>
+            <Progress activeIndex={activeIndex} />
+            {(message || error) && <Notice error={error}>{error || message}</Notice>}
 
-          {/* Register card */}
-          <div className="bg-white rounded-2xl shadow-2xl overflow-hidden">
-            <div className="bg-blue-800 px-6 py-4">
-              <h2 className="text-white font-semibold text-lg">Create Account</h2>
-              <p className="text-blue-200 text-sm">Register to access the SUKIMATAN AI platform</p>
-            </div>
-            <div className="p-6">
-              {success ? (
-                <div className="text-center py-6">
-                  <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">Registration Successful!</h3>
-                  <p className="text-gray-600 text-sm">Redirecting to dashboard...</p>
+            {step === 'details' && <form onSubmit={startRegistration} noValidate>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Field label="First Name" required error={fieldErrors.firstName}><input value={form.firstName} onChange={(event) => update('firstName', event.target.value)} autoComplete="given-name" /></Field>
+                <Field label="Middle Name" hint="Optional" error={fieldErrors.middleName}><input value={form.middleName} onChange={(event) => update('middleName', event.target.value)} autoComplete="additional-name" /></Field>
+                <Field label="Last Name" required error={fieldErrors.lastName}><input value={form.lastName} onChange={(event) => update('lastName', event.target.value)} autoComplete="family-name" /></Field>
+                <Field label="Username" required hint="4–32 characters" error={fieldErrors.username}><input value={form.username} onChange={(event) => update('username', event.target.value.toLowerCase())} autoComplete="username" /></Field>
+                <Field label="Email Address" required error={fieldErrors.email}><input type="email" value={form.email} onChange={(event) => update('email', event.target.value)} autoComplete="email" /></Field>
+                <Field label="Mobile Number" required hint="+63XXXXXXXXXX" error={fieldErrors.mobile}><input type="tel" value={form.mobile} onChange={(event) => update('mobile', event.target.value.replace(/[^+\d]/g, '').slice(0, 13))} autoComplete="tel" inputMode="tel" /></Field>
+                <Field label="Organization / Agency" required error={fieldErrors.organization}><input value={form.organization} onChange={(event) => update('organization', event.target.value)} autoComplete="organization" /></Field>
+                <Field label="Position / Role" required error={fieldErrors.position}><input value={form.position} onChange={(event) => update('position', event.target.value)} autoComplete="organization-title" /></Field>
+                <div className="sm:col-span-2">
+                  <Field label="Password" required error={fieldErrors.password}><div className="relative"><input type={showPassword ? 'text' : 'password'} value={form.password} onChange={(event) => update('password', event.target.value)} autoComplete="new-password" className="pr-12" /><button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute right-1 top-1 grid h-9 w-9 place-items-center rounded-lg text-slate-500 hover:bg-slate-100">{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div></Field>
+                  <PasswordStrength password={form.password} />
                 </div>
-              ) : (
-                <form onSubmit={handleRegister} className="space-y-4">
-                  {/* Full Name */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
-                    <div className="relative">
-                      <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                      <input
-                        type="text"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder="Juan dela Cruz"
-                        className="w-full pl-9 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                      />
-                    </div>
-                  </div>
+                <Field label="Confirm Password" required error={fieldErrors.confirmPassword}><input type={showPassword ? 'text' : 'password'} value={form.confirmPassword} onChange={(event) => update('confirmPassword', event.target.value)} autoComplete="new-password" /></Field>
+              </div>
+              <div className="mt-6 space-y-3 rounded-xl border border-slate-200 p-4">
+                <Consent checked={form.termsAccepted} onChange={(value) => update('termsAccepted', value)}>I accept the <a href="/terms" className="font-semibold text-teal-800 underline">Terms and Conditions</a>.</Consent>
+                <Consent checked={form.privacyConsent} onChange={(value) => update('privacyConsent', value)}>I consent to personal data processing under the <a href="/privacy" className="font-semibold text-teal-800 underline">Privacy Policy</a>.</Consent>
+                {(fieldErrors.termsAccepted || fieldErrors.privacyConsent) && <p className="text-xs text-rose-700">Both consent items are required.</p>}
+              </div>
+              <div className="mt-7 flex flex-col-reverse items-center justify-between gap-4 sm:flex-row"><Link to="/login" className="text-sm font-semibold text-slate-600">Already registered? Sign in</Link><PrimaryButton loading={loading}>Continue to email verification <ArrowRight className="h-4 w-4" /></PrimaryButton></div>
+            </form>}
 
-                  {/* Email */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
-                    <div className="relative">
-                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                      <input
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="yourname@example.gov.ph"
-                        className="w-full pl-9 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                        autoComplete="email"
-                      />
-                    </div>
-                  </div>
+            {(step === 'email' || step === 'mobile') && <form onSubmit={verifyOtp}>
+              <div className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-slate-50/70 p-5 sm:p-7">
+                <div className="mb-6 flex items-start gap-4"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-teal-800 text-white">{step === 'email' ? <Mail className="h-5 w-5" /> : <Phone className="h-5 w-5" />}</span><div><h3 className="font-display text-xl font-bold text-slate-950">Verify your {step === 'email' ? 'email address' : 'mobile number'}</h3><p className="mt-1 text-sm leading-6 text-slate-600">Enter the code sent to <strong className="text-slate-800">{destination}</strong>. Expires in <strong>{formatTime(seconds)}</strong>.</p></div></div>
+                <OtpInput value={otp} onChange={setOtp} disabled={loading} />
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm"><button type="button" onClick={restart} className="inline-flex items-center gap-1.5 font-semibold text-slate-600"><Pencil className="h-3.5 w-3.5" /> Change {step === 'email' ? 'email' : 'mobile'}</button><button type="button" onClick={resend} disabled={loading || resendSeconds > 0} className="font-semibold text-teal-800 disabled:text-slate-400">{resendSeconds > 0 ? `Resend in ${resendSeconds}s` : 'Resend code'}</button></div>
+              </div>
+              <div className="mt-7 flex justify-end"><PrimaryButton loading={loading} disabled={otp.length !== 6}>Verify {step} <ArrowRight className="h-4 w-4" /></PrimaryButton></div>
+            </form>}
 
-                  {/* Password */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
-                    <div className="relative">
-                      <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                      <input
-                        type="password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Minimum 6 characters"
-                        className="w-full pl-9 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                        autoComplete="new-password"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Confirm Password */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Confirm Password</label>
-                    <div className="relative">
-                      <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                      <input
-                        type="password"
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        placeholder="Re-enter your password"
-                        className="w-full pl-9 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                        autoComplete="new-password"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Role */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
-                    <select
-                      value={role}
-                      onChange={(e) => setRole(e.target.value as UserRole)}
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm bg-white"
-                    >
-                      {ROLES.map((r) => (
-                        <option key={r.value} value={r.value}>
-                          {r.label} – {r.description}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* LGU (conditional) */}
-                  {role === 'lgu_encoder' && (
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">LGU Assignment</label>
-                      <div className="relative">
-                        <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                        <select
-                          value={lgu}
-                          onChange={(e) => setLgu(e.target.value)}
-                          className="w-full pl-9 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm bg-white"
-                        >
-                          <option value="">Select your LGU</option>
-                          {ILOCOS_NORTE_LGUS.map((l) => (
-                            <option key={l} value={l}>{l}</option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Error */}
-                  {error && (
-                    <div className="flex items-center gap-2 text-red-600 bg-red-50 border border-red-200 rounded-lg p-3 text-sm">
-                      <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                      {error}
-                    </div>
-                  )}
-
-                  {/* Submit */}
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full flex items-center justify-center gap-2 bg-blue-800 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-semibold py-2.5 px-4 rounded-lg transition-colors"
-                  >
-                    {loading ? 'Creating Account...' : <>Create Account <ArrowRight className="w-4 h-4" /></>}
-                  </button>
-
-                  {/* Login link */}
-                  <p className="text-center text-sm text-gray-600">
-                    Already have an account?{' '}
-                    <Link to="/login" className="text-blue-700 font-medium hover:underline">
-                      Sign In
-                    </Link>
-                  </p>
-                </form>
-              )}
-            </div>
+            {step === 'complete' && <form onSubmit={activate} className="mx-auto max-w-xl">
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-6 text-center"><span className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-emerald-700 text-white"><ShieldCheck className="h-7 w-7" /></span><h3 className="font-display text-2xl font-bold text-slate-950">Verification complete</h3><p className="mt-2 text-sm leading-6 text-slate-600">Your verified account is ready for secure activation.</p></div>
+              {!form.password && <div className="mt-5"><Field label="Re-enter your password" required><input type="password" value={form.password} onChange={(event) => update('password', event.target.value)} autoComplete="new-password" /></Field><PasswordStrength password={form.password} /></div>}
+              <PrimaryButton loading={loading} className="mt-6 w-full justify-center"><LockKeyhole className="h-4 w-4" /> Activate secure account</PrimaryButton>
+            </form>}
           </div>
-        </div>
+        </section>
       </div>
-
-      <div className="text-center py-4 text-blue-300 text-xs">
-        © 2025 DILG Ilocos Norte &nbsp;|&nbsp; SUKIMATAN AI v1.0 &nbsp;|&nbsp; All rights reserved
-      </div>
-    </div>
+    </main>
   )
+}
+
+function Progress({ activeIndex }: { activeIndex: number }) {
+  return <ol className="mb-8 grid grid-cols-4 gap-2" aria-label="Registration progress">{steps.map((item, index) => <li key={item.key} aria-current={index === activeIndex ? 'step' : undefined}><div className={`mb-2 h-1.5 rounded-full ${index <= activeIndex ? 'bg-teal-700' : 'bg-slate-200'}`} /><div className="flex items-center gap-2"><span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold ${index < activeIndex ? 'bg-teal-700 text-white' : index === activeIndex ? 'border-2 border-teal-700 text-teal-800' : 'bg-slate-100 text-slate-400'}`}>{index < activeIndex ? <Check className="h-3.5 w-3.5" /> : index + 1}</span><span className="hidden text-xs font-semibold text-slate-600 md:block">{item.label}</span></div></li>)}</ol>
+}
+
+function Notice({ error, children }: { error: string; children: React.ReactNode }) {
+  return <div role="status" className={`mb-6 flex items-start gap-3 rounded-xl border p-4 text-sm ${error ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>{error ? <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> : <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />}<span>{children}</span></div>
+}
+
+function Field({ label, hint, required, error, children }: { label: string; hint?: string; required?: boolean; error?: string; children: React.ReactNode }) {
+  return <label className="block"><span className="mb-1.5 flex items-center justify-between text-sm font-semibold text-slate-800"><span>{label}{required && <span className="ml-1 text-rose-600">*</span>}</span>{hint && <span className="text-xs font-normal text-slate-400">{hint}</span>}</span><div className="auth-field">{children}</div>{error && <span className="mt-1.5 block text-xs text-rose-700">{error}</span>}</label>
+}
+
+function Consent({ checked, onChange, children }: { checked: boolean; onChange: (checked: boolean) => void; children: React.ReactNode }) {
+  return <label className="flex cursor-pointer items-start gap-3 text-sm leading-6 text-slate-600"><input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="mt-1 h-4 w-4 rounded border-slate-300 accent-teal-700" /><span>{children}</span></label>
+}
+
+function PrimaryButton({ loading, disabled, className = '', children }: { loading: boolean; disabled?: boolean; className?: string; children: React.ReactNode }) {
+  return <button type="submit" disabled={loading || disabled} className={`inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#123c52] px-5 py-3 text-sm font-bold text-white shadow-lg shadow-slate-900/10 transition hover:-translate-y-0.5 hover:bg-[#0d3043] focus:outline-none focus:ring-4 focus:ring-teal-700/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 ${className}`}>{loading && <LoaderCircle className="h-4 w-4 animate-spin" />}{children}</button>
+}
+
+function formatTime(totalSeconds: number) {
+  return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, '0')}`
 }
