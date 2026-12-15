@@ -8,6 +8,7 @@ import {
   useNavigate,
 } from '@tanstack/react-router'
 import { useState, useEffect, createContext, useContext, useCallback } from 'react'
+import { logout as identityLogout } from '@netlify/identity'
 import {
   LayoutDashboard,
   FolderKanban,
@@ -25,20 +26,19 @@ import {
 import '../styles.css'
 import type { AuthUser } from '@/lib/types'
 import { initializeData } from '@/lib/mockData'
+import { authRequest } from '@/lib/auth-client'
 
 // ─── Auth Context ────────────────────────────────────────────────────────────
 
 interface AuthContextType {
   user: AuthUser | null
-  login: (user: AuthUser) => void
-  logout: () => void
+  logout: () => Promise<void>
   loading: boolean
 }
 
 export const AuthContext = createContext<AuthContextType>({
   user: null,
-  login: () => {},
-  logout: () => {},
+  logout: async () => {},
   loading: true,
 })
 
@@ -76,27 +76,32 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 
 function RootLayout() {
   const [user, setUser] = useState<AuthUser | null>(null)
+  const [csrfToken, setCsrfToken] = useState('')
   const [loading, setLoading] = useState(true)
   const location = useLocation()
   const navigate = useNavigate()
 
   useEffect(() => {
     initializeData()
-    const stored = sessionStorage.getItem('sukimatan_user')
-    if (stored) setUser(JSON.parse(stored))
-    setLoading(false)
+    authRequest<AuthUser & { csrfToken: string }>('/api/auth/profile')
+      .then((profile) => {
+        setUser(profile)
+        setCsrfToken(profile.csrfToken)
+      })
+      .catch(() => setUser(null))
+      .finally(() => setLoading(false))
   }, [])
 
-  const login = useCallback((u: AuthUser) => {
-    sessionStorage.setItem('sukimatan_user', JSON.stringify(u))
-    setUser(u)
-  }, [])
-
-  const logout = useCallback(() => {
-    sessionStorage.removeItem('sukimatan_user')
+  const logout = useCallback(async () => {
+    try {
+      await authRequest('/api/auth/logout', { method: 'POST', headers: { 'X-CSRF-Token': csrfToken }, body: '{}' })
+    } catch {
+      // Continue clearing the local Identity session even if server revocation fails.
+    }
+    try { await identityLogout() } catch { /* The server session is already revoked. */ }
     setUser(null)
-    navigate({ to: '/login' })
-  }, [navigate])
+    window.location.href = '/login'
+  }, [csrfToken])
 
   useEffect(() => {
     if (!loading && !user && location.pathname !== '/login' && location.pathname !== '/register') {
@@ -117,14 +122,14 @@ function RootLayout() {
 
   if (location.pathname === '/login' || location.pathname === '/register') {
     return (
-      <AuthContext.Provider value={{ user, login, logout, loading }}>
+      <AuthContext.Provider value={{ user, logout, loading }}>
         <Outlet />
       </AuthContext.Provider>
     )
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, logout, loading }}>
       <AppShell>
         <Outlet />
       </AppShell>

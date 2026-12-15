@@ -1,0 +1,68 @@
+openapi: 3.1.0
+info:
+  title: SUKIMATAN AI Authentication API
+  version: 1.0.0
+servers:
+  - url: /
+paths:
+  /api/auth/register:
+    post:
+      summary: Start registration
+      responses:
+        '201': { description: Pending account created }
+        '422': { description: Validation failed }
+        '429': { description: Rate limited }
+  /api/auth/verify-email:
+    get:
+      summary: Verify signed email link
+      responses: { '200': { description: Email verified } }
+    post:
+      summary: Verify email OTP
+      responses: { '200': { description: Email verified and SMS sent } }
+  /api/auth/verify-mobile:
+    post:
+      summary: Verify mobile OTP
+      responses: { '200': { description: Mobile verified } }
+  /api/auth/resend:
+    post:
+      summary: Rotate and resend OTP
+      responses: { '200': { description: New challenge sent }, '429': { description: Resend cooldown active } }
+  /api/auth/activate:
+    post:
+      summary: Activate verified account
+      responses: { '200': { description: Account active } }
+  /api/auth/login:
+    post:
+      summary: Sign in and evaluate device trust
+      responses: { '200': { description: Signed in or MFA required }, '401': { description: Invalid credentials } }
+  /api/auth/login-mfa:
+    post:
+      summary: Complete unknown-device MFA
+      responses: { '200': { description: Session active } }
+  /api/auth/profile:
+    get:
+      summary: Get authenticated profile
+      responses: { '200': { description: Profile returned }, '401': { description: Authentication required } }
+  /api/auth/logout:
+    post:
+      summary: Revoke current session
+      responses: { '200': { description: Logged out } }
+  /api/auth/refresh:
+    post:
+      summary: Refresh authenticated session
+      responses: { '200': { description: Refreshed }, '401': { description: Session expired } }
+  /api/auth/sessions:
+    get:
+      summary: List active sessions
+      responses: { '200': { description: Sessions returned } }
+    delete:
+      summary: Revoke a session
+      responses: { '200': { description: Session revoked } }
+  /api/auth/forgot-password:
+    post:
+      summary: Request password recovery
+      responses: { '200': { description: Enumeration-safe response } }
+  /api/auth/reset-password:
+    post:
+      summary: Redeem recovery token
+      responses: { '200': { description: Password updated } }
